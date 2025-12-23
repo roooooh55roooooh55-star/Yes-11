@@ -136,7 +136,6 @@ interface MainContentProps {
 }
 
 const MainContent: React.FC<MainContentProps> = ({ videos, interactions, onPlayShort, onPlayLong, onViewUnwatched, loading }) => {
-  // 1. فيديوهات "مكمل رعب" (فريدة تماماً)
   const unwatchedVideos = useMemo(() => {
     const uniqueMap = new Map();
     [...interactions.watchHistory].forEach(h => {
@@ -148,22 +147,18 @@ const MainContent: React.FC<MainContentProps> = ({ videos, interactions, onPlayS
     return Array.from(uniqueMap.values()).reverse() as (Video & { progress: number })[];
   }, [videos, interactions.watchHistory]);
 
-  const excludedIds = useMemo(() => {
-    const set = new Set();
-    unwatchedVideos.forEach(v => set.add(v.id || v.video_url));
-    interactions.dislikedIds.forEach(id => set.add(id));
-    return set;
-  }, [unwatchedVideos, interactions.dislikedIds]);
+  // هنا نقوم باستبعاد الفيديوهات التي تم اختيار "ديسلايك" لها فقط
+  // لا نستبعد الفيديوهات المشاهدة لضمان بقائها في الشبكة الرئيسية كما طلب المستخدم
+  const dislikedIds = useMemo(() => new Set(interactions.dislikedIds), [interactions.dislikedIds]);
 
-  // 2. نظام الإحلال التلقائي: نأخذ أول 4 فيديوهات ليست في قائمة المستبعدات
   const availableShorts = useMemo(() => 
-    videos.filter(v => v.type === 'short' && !excludedIds.has(v.id || v.video_url)).slice(0, 4), 
-    [videos, excludedIds]
+    videos.filter(v => v.type === 'short' && !dislikedIds.has(v.id || v.video_url)).slice(0, 4), 
+    [videos, dislikedIds]
   );
   
   const availableLongs = useMemo(() => 
-    videos.filter(v => v.type === 'long' && !excludedIds.has(v.id || v.video_url)).slice(0, 4), 
-    [videos, excludedIds]
+    videos.filter(v => v.type === 'long' && !dislikedIds.has(v.id || v.video_url)).slice(0, 4), 
+    [videos, dislikedIds]
   );
 
   if (loading && videos.length === 0) {
